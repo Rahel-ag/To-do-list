@@ -7,6 +7,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: TodoApp()));
 
     expect(find.text('To Do List'), findsOneWidget);
-    expect(find.text('No tasks yet. Tap + to add one!'), findsOneWidget);
+    expect(find.text('No todos yet.'), findsOneWidget);
+    expect(find.text('Add your first todo'), findsOneWidget);
   });
 }

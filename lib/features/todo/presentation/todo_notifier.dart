@@ -45,10 +45,13 @@ class TodoNotifier extends Notifier<TodoState> {
     state = state.copyWith(themeMode: nextMode);
   }
 
-  void addTodo(String title) {
+  void addTodo({required String title, String? note, DateTime? dueDate}) {
+    final trimmedNote = note?.trim();
     final newTodo = Todo(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       title: title.trim(),
+      note: (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
+      dueDate: dueDate,
     );
     state = state.copyWith(todos: [...state.todos, newTodo]);
   }
@@ -60,9 +63,26 @@ class TodoNotifier extends Notifier<TodoState> {
     state = state.copyWith(todos: updatedList);
   }
 
-  void editTodo(String id, String newTitle) {
+  void editTodo({
+    required String id,
+    required String newTitle,
+    String? note,
+    DateTime? dueDate,
+  }) {
+    final trimmedNote = note?.trim();
     final updatedList = state.todos
-        .map((t) => t.id == id ? t.copyWith(title: newTitle.trim()) : t)
+        .map(
+          (t) => t.id == id
+              ? t.copyWith(
+                  title: newTitle.trim(),
+                  note: (trimmedNote == null || trimmedNote.isEmpty)
+                      ? null
+                      : trimmedNote,
+                  dueDate: dueDate,
+                  clearDueDate: dueDate == null,
+                )
+              : t,
+        )
         .toList();
     state = state.copyWith(todos: updatedList);
   }

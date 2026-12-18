@@ -8,6 +8,13 @@ import 'todo_notifier.dart';
 class TodoListScreen extends ConsumerWidget {
   const TodoListScreen({super.key});
 
+  String _formatDate(DateTime date) {
+    final y = date.year.toString();
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return 'Due: $y-$m-$d';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(todoProvider);
@@ -32,7 +39,23 @@ class TodoListScreen extends ConsumerWidget {
         ],
       ),
       body: state.todos.isEmpty
-          ? const Center(child: Text('No tasks yet. Tap + to add one!'))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'No todos yet.',
+                    style: tt.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: AppSpacing.m),
+                  FilledButton.icon(
+                    onPressed: () => context.push('/todo/new'),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add your first todo'),
+                  ),
+                ],
+              ),
+            )
           : ListView.builder(
               padding: const EdgeInsets.all(AppSpacing.m),
               itemCount: state.todos.length,
@@ -68,43 +91,55 @@ class TodoListScreen extends ConsumerWidget {
                           color: todo.isDone ? cs.outline : cs.onSurface,
                         ),
                       ),
-                      onTap: () => context.push('/edit', extra: todo),
+                      subtitle: todo.dueDate != null
+                          ? Text(
+                              _formatDate(todo.dueDate!),
+                              style: tt.bodySmall?.copyWith(color: cs.primary),
+                            )
+                          : null,
+                      onTap: () => context.push('/todo/${todo.id}'),
                       trailing: IconButton(
                         icon: Icon(Icons.delete_outline, color: cs.error),
-                        onPressed: () {
-                          ref.read(todoProvider.notifier).deleteTodo(todo.id);
-                          final messenger = ScaffoldMessenger.of(context);
-                          messenger.clearMaterialBanners();
-                          messenger.showMaterialBanner(
-                            MaterialBanner(
-                              content: Text('Deleted "${todo.title}"'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () {
-                                    ref
-                                        .read(todoProvider.notifier)
-                                        .undoDelete();
-                                    messenger.hideCurrentMaterialBanner();
-                                  },
-                                  child: const Text('Undo'),
-                                ),
-                              ],
-                            ),
-                          );
-                          Future.delayed(const Duration(seconds: 3), () {
-                            messenger.hideCurrentMaterialBanner();
-                          });
-                        },
+                        onPressed: () =>
+                            _deleteWithUndo(context, ref, todo.id, todo.title),
                       ),
                     ),
                   ),
-                ); // <--- THIS exact line closes AnimatedContainer
+                );
               },
             ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/add'),
+        onPressed: () => context.push('/todo/new'),
         child: const Icon(Icons.add),
       ),
     );
   }
+}
+
+void _deleteWithUndo(
+  BuildContext context,
+  WidgetRef ref,
+  String id,
+  String title,
+) {
+  ref.read(todoProvider.notifier).deleteTodo(id);
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.clearMaterialBanners();
+  messenger.showMaterialBanner(
+    MaterialBanner(
+      content: Text('Deleted "$title"'),
+      actions: [
+        TextButton(
+          onPressed: () {
+            ref.read(todoProvider.notifier).undoDelete();
+            messenger.hideCurrentMaterialBanner();
+          },
+          child: const Text('Undo'),
+        ),
+      ],
+    ),
+  );
+  Future.delayed(const Duration(seconds: 3), () {
+    messenger.hideCurrentMaterialBanner();
+  });
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../domain/models.dart';
 import '../features/todo/presentation/todo_form_screen.dart';
 import '../features/todo/presentation/todo_list_screen.dart';
 
@@ -10,17 +9,17 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (context, state) => const TodoListScreen()),
     GoRoute(
-      path: '/add',
+      path: '/todo/new',
       pageBuilder: (context, state) =>
           _slideTransitionPage(state: state, child: const TodoFormScreen()),
     ),
     GoRoute(
-      path: '/edit',
+      path: '/todo/:id',
       pageBuilder: (context, state) {
-        final todo = state.extra as Todo?;
+        final id = state.pathParameters['id'];
         return _slideTransitionPage(
           state: state,
-          child: TodoFormScreen(existingTodo: todo),
+          child: TodoFormScreen(todoId: id),
         );
       },
     ),

@@ -7,62 +7,160 @@ import '../../../domain/models.dart';
 import 'todo_notifier.dart';
 
 class TodoFormScreen extends ConsumerStatefulWidget {
-  final Todo? existingTodo;
+  final String? todoId;
 
-  const TodoFormScreen({super.key, this.existingTodo});
+  const TodoFormScreen({super.key, this.todoId});
 
   @override
   ConsumerState<TodoFormScreen> createState() => _TodoFormScreenState();
 }
 
 class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
-  late final TextEditingController _controller;
-  static const int _maxLength = 60;
+  late final TextEditingController _titleController;
+  late final TextEditingController _noteController;
+  DateTime? _dueDate;
+  bool _initialized = false;
 
-  bool get _isEditing => widget.existingTodo != null;
+  bool get _isEditing => widget.todoId != null;
+
+  Todo? _findTodo(List<Todo> todos) {
+    if (widget.todoId == null) return null;
+    for (final t in todos) {
+      if (t.id == widget.todoId) return t;
+    }
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.existingTodo?.title ?? '');
-    _controller.addListener(() => setState(() {}));
+    _titleController = TextEditingController();
+    _noteController = TextEditingController();
+    _titleController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _titleController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
-  void _save() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-
-    if (_isEditing) {
-      ref.read(todoProvider.notifier).editTodo(widget.existingTodo!.id, text);
-    } else {
-      ref.read(todoProvider.notifier).addTodo(text);
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked != null) {
+      setState(() => _dueDate = picked);
     }
+  }
+
+  void _save(Todo? existingTodo) {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) return;
+
+    if (_isEditing && existingTodo != null) {
+      ref
+          .read(todoProvider.notifier)
+          .editTodo(
+            id: existingTodo.id,
+            newTitle: title,
+            note: _noteController.text,
+            dueDate: _dueDate,
+          );
+    } else {
+      ref
+          .read(todoProvider.notifier)
+          .addTodo(title: title, note: _noteController.text, dueDate: _dueDate);
+    }
+    context.pop();
+  }
+
+  void _delete(Todo existingTodo) {
+    ref.read(todoProvider.notifier).deleteTodo(existingTodo.id);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearMaterialBanners();
+    messenger.showMaterialBanner(
+      MaterialBanner(
+        content: Text('Deleted "${existingTodo.title}"'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              ref.read(todoProvider.notifier).undoDelete();
+              messenger.hideCurrentMaterialBanner();
+            },
+            child: const Text('Undo'),
+          ),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(seconds: 3), () {
+      messenger.hideCurrentMaterialBanner();
+    });
     context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final todos = ref.watch(todoProvider.select((s) => s.todos));
+    final existingTodo = _findTodo(todos);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    if (_isEditing && existingTodo == null) {
+      return Scaffold(
+        backgroundColor: isDark ? cs.surface : Colors.white,
+        appBar: AppBar(title: const Text('Todo Detail')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Todo not found', style: tt.titleMedium),
+              const SizedBox(height: AppSpacing.m),
+              OutlinedButton(
+                onPressed: () => context.go('/'),
+                child: const Text('Back to list'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (!_initialized && existingTodo != null) {
+      _titleController.text = existingTodo.title;
+      _noteController.text = existingTodo.note ?? '';
+      _dueDate = existingTodo.dueDate;
+      _initialized = true;
+    }
+
+    final isTitleEmpty = _titleController.text.trim().isEmpty;
+
     return Scaffold(
       backgroundColor: isDark ? cs.surface : Colors.white,
-      appBar: AppBar(title: Text(_isEditing ? 'Edit Task' : 'New Task')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Edit Todo' : 'New Todo'),
+        actions: [
+          if (_isEditing && existingTodo != null)
+            IconButton(
+              tooltip: 'Delete Todo',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _delete(existingTodo),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.m),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 48),
-
+              const SizedBox(height: AppSpacing.l),
               Text(
                 'To Do List',
                 style: tt.titleLarge?.copyWith(
@@ -73,58 +171,54 @@ class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
               ),
               const SizedBox(height: AppSpacing.m),
 
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.m,
-                  vertical: AppSpacing.s,
+              TextField(
+                controller: _titleController,
+                autofocus: !_isEditing,
+                decoration: const InputDecoration(
+                  labelText: 'Title *',
+                  hintText: 'What needs to be done?',
+                  border: OutlineInputBorder(),
                 ),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.check_box_outline_blank_rounded,
-                      color: cs.onSurfaceVariant,
-                      size: 22,
-                    ),
-                    const SizedBox(width: AppSpacing.m),
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        autofocus: true,
-                        maxLength: _maxLength,
-                        style: tt.bodyLarge,
-                        decoration: const InputDecoration(
-                          hintText: 'What needs to be done?',
-                          counterText: '',
-                          border: InputBorder.none,
-                        ),
-                        onSubmitted: (_) => _save(),
-                      ),
-                    ),
-                  ],
+                onSubmitted: (_) => _save(existingTodo),
+              ),
+              const SizedBox(height: AppSpacing.m),
+
+              TextField(
+                controller: _noteController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  hintText: 'Add extra details...',
+                  border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: AppSpacing.s),
+              const SizedBox(height: AppSpacing.m),
 
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Keep it short and clear.',
-                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  OutlinedButton.icon(
+                    onPressed: _pickDueDate,
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(
+                      _dueDate == null
+                          ? 'Set due date'
+                          : 'Due: ${_dueDate!.year}-${_dueDate!.month.toString().padLeft(2, '0')}-${_dueDate!.day.toString().padLeft(2, '0')}',
+                    ),
                   ),
-                  Text(
-                    '${_controller.text.length}/$_maxLength',
-                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                  ),
+                  if (_dueDate != null) ...[
+                    const SizedBox(width: AppSpacing.s),
+                    IconButton(
+                      tooltip: 'Clear due date',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() => _dueDate = null),
+                    ),
+                  ],
                 ],
               ),
 
               const Spacer(),
 
+              // Cancel & Save Buttons
               Row(
                 children: [
                   Expanded(
@@ -142,18 +236,17 @@ class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
                   const SizedBox(width: AppSpacing.m),
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: _save,
+                      onPressed: isTitleEmpty
+                          ? null
+                          : () => _save(existingTodo),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      icon: Icon(
-                        _isEditing ? Icons.check : Icons.add,
-                        size: 18,
-                      ),
-                      label: Text(_isEditing ? 'Update Task' : 'Add Task'),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: const Text('Save'),
                     ),
                   ),
                 ],
