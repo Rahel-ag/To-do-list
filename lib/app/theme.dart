@@ -18,13 +18,16 @@ class AppTheme {
   );
 
   static final dark = ThemeData(
+    useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
       seedColor: _seed,
       brightness: Brightness.dark,
+      surface: const Color(0xFF2A3B3E),
+      surfaceContainerLow: const Color(0xFF364B4F),
     ),
-    scaffoldBackgroundColor: const Color(0xFF1E2B2F),
+    scaffoldBackgroundColor: const Color(0xFF2A3B3E),
     appBarTheme: const AppBarTheme(
-      backgroundColor: _seed,
+      backgroundColor: Color(0xFF0D7377),
       foregroundColor: Colors.white,
     ),
   );

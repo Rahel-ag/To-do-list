@@ -73,26 +73,32 @@ class TodoListScreen extends ConsumerWidget {
                         icon: Icon(Icons.delete_outline, color: cs.error),
                         onPressed: () {
                           ref.read(todoProvider.notifier).deleteTodo(todo.id);
-                          ScaffoldMessenger.of(context)
-                            ..clearSnackBars()
-                            ..showSnackBar(
-                              SnackBar(
-                                duration: const Duration(seconds: 3),
-                                behavior: SnackBarBehavior.floating,
-                                content: Text('Deleted "${todo.title}"'),
-                                action: SnackBarAction(
-                                  label: 'Undo',
-                                  onPressed: () => ref
-                                      .read(todoProvider.notifier)
-                                      .undoDelete(),
+                          final messenger = ScaffoldMessenger.of(context);
+                          messenger.clearMaterialBanners();
+                          messenger.showMaterialBanner(
+                            MaterialBanner(
+                              content: Text('Deleted "${todo.title}"'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    ref
+                                        .read(todoProvider.notifier)
+                                        .undoDelete();
+                                    messenger.hideCurrentMaterialBanner();
+                                  },
+                                  child: const Text('Undo'),
                                 ),
-                              ),
-                            );
+                              ],
+                            ),
+                          );
+                          Future.delayed(const Duration(seconds: 3), () {
+                            messenger.hideCurrentMaterialBanner();
+                          });
                         },
                       ),
                     ),
                   ),
-                );
+                ); // <--- THIS exact line closes AnimatedContainer
               },
             ),
       floatingActionButton: FloatingActionButton(

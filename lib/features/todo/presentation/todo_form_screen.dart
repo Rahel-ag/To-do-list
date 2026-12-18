@@ -61,7 +61,8 @@ class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left-aligned italic "To Do List" heading with no border box
+              const SizedBox(height: 48),
+
               Text(
                 'To Do List',
                 style: tt.titleLarge?.copyWith(
@@ -72,7 +73,6 @@ class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
               ),
               const SizedBox(height: AppSpacing.m),
 
-              // Clean card input matching Screen 1's task card style
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.m,
@@ -109,7 +109,6 @@ class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
               ),
               const SizedBox(height: AppSpacing.s),
 
-              // Helper text & live character count
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -126,7 +125,6 @@ class _TodoFormScreenState extends ConsumerState<TodoFormScreen> {
 
               const Spacer(),
 
-              // Balanced bottom buttons spanning across the bottom
               Row(
                 children: [
                   Expanded(
