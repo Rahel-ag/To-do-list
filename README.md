@@ -13,6 +13,12 @@ A 2-screen Flutter to-do list app built for SE331 (Mobile Application Developmen
 - **Routing & Animation:** `go_router` for navigating between `/` (list), `/add`, and `/edit` with a slide transition, plus `AnimatedContainer` when checking off tasks.
 - **Folder Layout:** Separated into `domain/` (pure Dart `Todo` model), `app/` (theme and router), and `features/todo/presentation/` (notifier and screens).
 
+
+AI Usage & Justification
+
+• How I used AI: I used an AI assistant to help set up the folder structure (app/, domain/, features/), generate repetitive copyWith and UI widget boilerplate, and troubleshoot a couple of Flutter Web quirks (like ListTile material warnings and making the Undo banner auto-dismiss after 3 seconds).
+• Why it was helpful: It saved me a lot of setup time so I could focus on understanding how Riverpod immutable state works, passing data with go_router, and testing the full flow (add → mark done → delete with Undo → edit).
+
 ## How to Run
 ```bash
 flutter pub get
