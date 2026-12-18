@@ -1,17 +1,20 @@
-# todo_app
+# Simple To-Do List App
 
-A new Flutter project.
+A 2-screen Flutter to-do list app built for SE331 (Mobile Application Development). The goal of this project was to practice setting up app themes, routing between screens, animations, and state management.
 
-## Getting Started
+## What It Does
+- **Add & Edit Tasks:** Navigate to the second screen to create a new task or tap an existing one to edit it.
+- **Mark Done:** Check off tasks with a smooth color transition and strikethrough text.
+- **Delete with Undo:** Delete any task and restore it in its original spot using the timed Undo banner at the top.
+- **Light & Dark Mode:** Toggle between a custom teal light theme and a softer slate dark mode from the top bar.
 
-This project is a starting point for a Flutter application.
+## Tech & Structure
+- **State Management:** `flutter_riverpod` (`Notifier` & `NotifierProvider`) so both screens share the same task list and theme state without passing callbacks around.
+- **Routing & Animation:** `go_router` for navigating between `/` (list), `/add`, and `/edit` with a slide transition, plus `AnimatedContainer` when checking off tasks.
+- **Folder Layout:** Separated into `domain/` (pure Dart `Todo` model), `app/` (theme and router), and `features/todo/presentation/` (notifier and screens).
 
-A few resources to get you started if this is your first Flutter project:
+## How to Run
+```bash
+flutter pub get
+flutter run -d chrome
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
