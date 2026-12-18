@@ -8,6 +8,7 @@ abstract final class AppSpacing {
 
 class AppTheme {
   static const Color _seed = Color(0xFF0D7377);
+
   static final light = ThemeData(
     colorScheme: ColorScheme.fromSeed(seedColor: _seed),
     appBarTheme: const AppBarTheme(
@@ -20,6 +21,11 @@ class AppTheme {
     colorScheme: ColorScheme.fromSeed(
       seedColor: _seed,
       brightness: Brightness.dark,
+    ),
+    scaffoldBackgroundColor: const Color(0xFF1E2B2F),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: _seed,
+      foregroundColor: Colors.white,
     ),
   );
 }
